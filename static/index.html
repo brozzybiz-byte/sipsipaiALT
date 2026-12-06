@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkMP4 — any video link to a direct MP4</title>
+<meta name="description" content="Paste a TikTok, Instagram, YouTube, X or Facebook video link and get a clean direct MP4 link you can download or give to any AI tool.">
+<style>
+  :root{--bg:#0d0d10;--card:#17171c;--line:#2a2a33;--text:#f2f2f5;--muted:#9a9aa8;--accent:#ff2e63;--accent2:#25f4ee;--ok:#3ddc97}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:56px 20px 40px}
+  .logo{font-weight:800;font-size:15px;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+  .logo i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--accent2),var(--accent));display:inline-block}
+  h1{font-size:clamp(34px,6vw,54px);line-height:1.05;margin:28px 0 12px;letter-spacing:-.02em}
+  h1 span{background:linear-gradient(90deg,var(--accent2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:18px;margin:0 0 28px}
+  form{display:flex;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px}
+  input{flex:1;min-width:0;background:transparent;border:0;color:var(--text);font-size:17px;padding:12px 12px;outline:none}
+  button,.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:700;font-size:16px;cursor:pointer;background:var(--accent);color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  button:disabled{opacity:.6;cursor:wait}
+  .btn.ghost{background:#24242c;color:var(--text)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;color:var(--muted);font-size:13px}
+  .chips b{font-weight:600;border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+  #status{margin:22px 0 0;color:var(--muted);min-height:24px}
+  #status.err{color:#ff7a90}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--muted);border-top-color:transparent;border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px;margin-right:8px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .result{display:none;margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .result video{display:block;width:100%;max-height:460px;background:#000}
+  .rb{padding:18px}
+  .rt{font-weight:700;font-size:18px;margin:0 0 4px;overflow-wrap:anywhere}
+  .meta{color:var(--muted);font-size:14px;margin:0 0 14px}
+  .linkrow{display:flex;gap:8px;margin-bottom:12px}
+  .linkrow input{background:#0f0f13;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:ui-monospace,Menlo,monospace}
+  .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .ai{margin-top:44px;border-top:1px solid var(--line);padding-top:28px}
+  .ai h2{font-size:20px;margin:0 0 6px}
+  .ai p{color:var(--muted);margin:0 0 12px}
+  code,pre{font-family:ui-monospace,Menlo,monospace;font-size:13.5px}
+  pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;margin:0 0 10px;white-space:pre-wrap;word-break:break-all}
+  footer{margin-top:48px;color:var(--muted);font-size:13px}
+  @media (max-width:560px){form{flex-direction:column}button{justify-content:center}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo"><i></i>LinkMP4</div>
+  <h1>Any video link → <span>direct MP4</span></h1>
+  <p class="sub">Paste a TikTok, Reel, Short or post. Get a clean .mp4 link you can download, share, or hand to any AI tool.</p>
+
+  <form id="f">
+    <input id="u" type="url" inputmode="url" autocomplete="off" placeholder="https://www.tiktok.com/@user/video/…" required>
+    <button id="go" type="submit">Get MP4</button>
+  </form>
+  <div class="chips"><b>TikTok</b><b>Instagram</b><b>YouTube</b><b>X / Twitter</b><b>Facebook</b><b>Reddit</b><b>Snapchat</b><b>+1000 more</b></div>
+
+  <div id="status"></div>
+
+  <div class="result" id="res">
+    <video id="vid" controls playsinline preload="metadata"></video>
+    <div class="rb">
+      <p class="rt" id="title"></p>
+      <p class="meta" id="meta"></p>
+      <div class="linkrow">
+        <input id="mp4" readonly>
+        <button class="btn ghost" id="copy" type="button">Copy</button>
+      </div>
+      <div class="actions">
+        <a class="btn" id="dl" href="#">⬇ Download MP4</a>
+        <a class="btn ghost" id="open" href="#" target="_blank" rel="noopener">Open link</a>
+      </div>
+    </div>
+  </div>
+
+  <section class="ai">
+    <h2>For AI tools and scripts</h2>
+    <p>Every MP4 link is a plain public file, so any AI that can open a URL can read it. Agents can also call the site directly:</p>
+    <pre id="ex1"></pre>
+    <pre id="ex2"></pre>
+    <p>Full API: <a id="docs" href="/api/docs" style="color:var(--accent2)">/api/docs</a> · Agent notes: <a href="/llms.txt" style="color:var(--accent2)">/llms.txt</a></p>
+  </section>
+
+  <footer>MP4 links expire after about a day. Only download videos you own or have permission to use, and respect each platform's terms.</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const origin = location.origin;
+$("ex1").textContent = `GET ${origin}/api/mp4?url=<video link>\n→ answers with the MP4 file`;
+$("ex2").textContent = `GET ${origin}/api/convert?url=<video link>\n→ {"mp4_url": "...", "title": "...", "duration_seconds": 31, ...}`;
+
+const fmt = s => s ? `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}` : "";
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const url = $("u").value.trim();
+  if (!url) return;
+  $("go").disabled = true;
+  $("res").style.display = "none";
+  $("status").className = "";
+  $("status").innerHTML = '<span class="spin"></span>Fetching the video… longer videos can take a minute.';
+  try {
+    const r = await fetch("/api/convert", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url})});
+    const d = await r.json().catch(() => ({error:"The server didn't answer properly. Try again."}));
+    if (!r.ok) throw new Error(d.error || d.detail || "Something went wrong.");
+    $("title").textContent = d.title || "Video";
+    $("meta").textContent = [d.source, d.uploader, fmt(d.duration_seconds), d.size_mb + " MB"].filter(Boolean).join(" · ");
+    $("mp4").value = d.mp4_url;
+    $("vid").src = d.mp4_url;
+    if (d.thumbnail) $("vid").poster = d.thumbnail;
+    $("dl").href = d.download_url;
+    $("open").href = d.mp4_url;
+    $("res").style.display = "block";
+    $("status").textContent = "";
+  } catch (err) {
+    $("status").className = "err";
+    $("status").textContent = err.message;
+  } finally {
+    $("go").disabled = false;
+  }
+});
+
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("mp4").value); }
+  catch { $("mp4").select(); document.execCommand("copy"); }
+  $("copy").textContent = "Copied ✓";
+  setTimeout(() => $("copy").textContent = "Copy", 1500);
+});
+
+const shared = new URLSearchParams(location.search).get("url");
+if (shared) { $("u").value = shared; $("f").requestSubmit(); }
+</script>
+</body>
+</html>
