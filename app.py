@@ -25,7 +25,8 @@ from pydantic import BaseModel
 DATA_DIR = Path(os.getenv("DATA_DIR", "/tmp/linkmp4"))
 KEEP_HOURS = float(os.getenv("KEEP_HOURS", "24"))          # how long MP4 links stay alive
 MAX_MB = int(os.getenv("MAX_MB", "1000"))                  # skip videos bigger than this
-MAX_CONCURRENT = int(os.getenv("MAX_CONCURRENT", "3"))     # downloads running at once
+MAX_CONCURRENT = int(os.getenv("MAX_CONCURRENT", "1"))     # downloads running at once (1 fits the free 512 MB plan)
+MAX_HEIGHT = int(os.getenv("MAX_HEIGHT", "1280"))          # re-encoded videos are scaled to fit this (saves memory)
 RATE_LIMIT_PER_HOUR = int(os.getenv("RATE_LIMIT_PER_HOUR", "0"))  # per visitor IP, 0 = unlimited
 COOKIES_FILE = os.getenv("COOKIES_FILE") or None           # cookies.txt for login-only posts
 PUBLIC_URL = os.getenv("PUBLIC_URL", "").rstrip("/")       # e.g. https://linkmp4.onrender.com
@@ -103,7 +104,11 @@ def _make_universal_mp4(src: Path, dest: Path) -> None:
     v, a = _probe_codecs(src)
     if not v:
         raise RuntimeError("No video stream found (it may be a photo post or audio only).")
-    vargs = ["-c:v", "copy"] if v == "h264" else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p"]
+    # Re-encoding is the memory-hungry part: one thread, small lookahead, capped size keeps it under 512 MB.
+    vargs = ["-c:v", "copy"] if v == "h264" else [
+        "-c:v", "libx264", "-preset", "superfast", "-crf", "23", "-pix_fmt", "yuv420p",
+        "-threads", "1", "-x264-params", "rc-lookahead=10:ref=1",
+        "-vf", f"scale='if(gt(iw,ih),-2,min(iw,{MAX_HEIGHT}*9/16))':'if(gt(iw,ih),min(ih,{MAX_HEIGHT}*9/16),-2)'"]
     aargs = [] if not a else (["-c:a", "copy"] if a == "aac" else ["-c:a", "aac", "-b:a", "160k"])
     tmp = dest.with_suffix(".part.mp4")
     r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-map", "0:v:0", "-map", "0:a:0?",
@@ -119,7 +124,8 @@ def _make_universal_mp4(src: Path, dest: Path) -> None:
 def _download(url: str, vid: str) -> dict:
     opts = {
         "outtmpl": str(DATA_DIR / f"{vid}.src.%(ext)s"),
-        "format": "bv*[vcodec^=avc1]+ba[acodec^=mp4a]/b[ext=mp4]/bv*+ba/b",
+        # Prefer files that are already H.264 so nothing has to be re-encoded (TikTok labels them h264).
+        "format": "b[vcodec^=h264]/b[vcodec^=avc1]/bv*[vcodec^=avc1]+ba[acodec^=mp4a]/bv*[vcodec^=h264]+ba/b[ext=mp4]/bv*+ba/b",
         "merge_output_format": "mp4",
         "noplaylist": True,
         "quiet": True,
