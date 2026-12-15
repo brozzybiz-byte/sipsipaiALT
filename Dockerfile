@@ -6,11 +6,12 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY requirements.txt .
-# yt-dlp is left unpinned on purpose: every rebuild pulls the newest version,
-# which is what keeps TikTok/Instagram downloads working when those sites change.
 RUN pip install --no-cache-dir -U -r requirements.txt
 
 COPY . .
-ENV PORT=8000
+ENV PORT=8000 PYTHONUNBUFFERED=1
 EXPOSE 8000
-CMD uvicorn app:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips="*"
+# Every time the server starts (deploys, and each wake-up on the free plan) it grabs the newest
+# yt-dlp first, so TikTok/Instagram fixes arrive without you redeploying. If that fails, it starts anyway.
+CMD pip install --no-cache-dir -q -U "yt-dlp[default]" || true; \
+    exec uvicorn app:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips="*"
