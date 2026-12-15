@@ -41,6 +41,7 @@ DISK_LIMIT_MB = int(os.getenv("DISK_LIMIT_MB", "3000"))    # oldest files are re
 RATE_LIMIT_PER_HOUR = int(os.getenv("RATE_LIMIT_PER_HOUR", "0"))  # new videos per visitor IP, 0 = unlimited
 COOKIES_FILE = os.getenv("COOKIES_FILE") or None           # cookies.txt for login-only posts
 PUBLIC_URL = os.getenv("PUBLIC_URL", "").rstrip("/")       # e.g. https://sipsipalt.onrender.com
+PROXY_URL = os.getenv("PROXY_URL") or None               # e.g. http://user:pass@host:port, if sites block your server
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 STATIC = Path(__file__).parent / "static"
@@ -218,6 +219,8 @@ def _download(url: str, key: str, fmt: str, job: dict) -> None:
     }
     if COOKIES_FILE and Path(COOKIES_FILE).exists():
         opts["cookiefile"] = COOKIES_FILE
+    if PROXY_URL:
+        opts["proxy"] = PROXY_URL
 
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=True)
@@ -435,7 +438,7 @@ async def mp3_redirect(url: str, request: Request):
     return RedirectResponse((await _convert(url, "mp3", request))["file_url"], status_code=302)
 
 
-@app.get("/v/{name}")
+@app.api_route("/v/{name}", methods=["GET", "HEAD"])
 async def serve_file(name: str, download: int = 0):
     key, _, ext = name.partition(".")
     path = DATA_DIR / f"{key}.{ext}"

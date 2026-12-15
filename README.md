@@ -70,6 +70,7 @@ starts converting as soon as it opens.
 | `RATE_LIMIT_PER_HOUR` | `0` | New videos per visitor per hour. `0` = unlimited |
 | `PUBLIC_URL` | (auto) | Your site's address, if links come out wrong behind a custom domain |
 | `COOKIES_FILE` | (none) | Path to a `cookies.txt` for posts that need a login (some Instagram) |
+| `PROXY_URL` | (none) | Send downloads through a proxy (`http://user:pass@host:port`) when sites block your server |
 
 ## Things worth knowing
 - **Private posts, photo slideshows and some login-only Instagram posts** won't work.
